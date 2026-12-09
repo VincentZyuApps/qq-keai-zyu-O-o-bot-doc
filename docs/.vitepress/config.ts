@@ -12,11 +12,23 @@ export default defineConfig({
     logo: '/images/bot-avatar-v2.png',
     siteTitle: '可爱zyu的bot',
     nav: [
-      { text: '首页', link: '/' },
+      { text: '🏠 首页', link: '/' },
       { text: '📱 交互菜单演示', link: '/menus' },
       { text: '🧩 插件源码', link: '/plugins' },
       { text: '📖 免艾特设置指南', link: '/guide' },
       { text: '🐧 一键拉Bot进群 / 私聊', link: 'https://bot.q.qq.com/s/x0ZL0Sqm7C' }
+    ],
+    sidebar: [
+      {
+        text: '📚 文档导航',
+        collapsed: false,
+        items: [
+          { text: '🏠 首页', link: '/' },
+          { text: '📱 交互菜单演示', link: '/menus' },
+          { text: '🧩 插件生态与开源仓库', link: '/plugins' },
+          { text: '📖 免艾特设置指南', link: '/guide' }
+        ]
+      }
     ],
     socialLinks: [
       { icon: 'github', link: 'https://github.com/VincentZyuApps/qq-keai-zyu-O-o-bot-doc' }
