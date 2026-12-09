@@ -9,14 +9,17 @@ import {
   type Options,
 } from '@nolebase/vitepress-plugin-enhanced-readabilities/client'
 import '@nolebase/vitepress-plugin-enhanced-readabilities/client/style.css'
+import '@free-fonts/lxgw-wenkai/lxgw-wenkai.css'
+import '@fontsource-variable/jetbrains-mono'
 import QQBotMessage from './components/QQBotMessage.vue'
+import FontToggle from './components/FontToggle.vue'
 import './custom.css'
 
 export default {
   extends: DefaultTheme,
   Layout: () => {
     return h(DefaultTheme.Layout, null, {
-      'nav-bar-content-after': () => h(NolebaseEnhancedReadabilitiesMenu),
+      'nav-bar-content-after': () => [h(FontToggle), h(NolebaseEnhancedReadabilitiesMenu)],
       'nav-screen-content-after': () => h(NolebaseEnhancedReadabilitiesScreenMenu),
     })
   },
