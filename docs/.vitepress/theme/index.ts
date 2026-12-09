@@ -1,10 +1,35 @@
+import { h } from 'vue'
 import DefaultTheme from 'vitepress/theme'
+import {
+  InjectionKey,
+  LayoutMode,
+  NolebaseEnhancedReadabilitiesMenu,
+  NolebaseEnhancedReadabilitiesScreenMenu,
+  SpotlightStyle,
+  type Options,
+} from '@nolebase/vitepress-plugin-enhanced-readabilities/client'
+import '@nolebase/vitepress-plugin-enhanced-readabilities/client/style.css'
 import QQBotMessage from './components/QQBotMessage.vue'
 import './custom.css'
 
 export default {
   extends: DefaultTheme,
+  Layout: () => {
+    return h(DefaultTheme.Layout, null, {
+      'nav-bar-content-after': () => h(NolebaseEnhancedReadabilitiesMenu),
+      'nav-screen-content-after': () => h(NolebaseEnhancedReadabilitiesScreenMenu),
+    })
+  },
   enhanceApp({ app }) {
     app.component('QQBotMessage', QQBotMessage)
+    app.provide<Options>(InjectionKey, {
+      layoutSwitch: {
+        defaultMode: LayoutMode.FullWidth,
+      },
+      spotlight: {
+        defaultToggle: true,
+        defaultStyle: SpotlightStyle.Aside,
+      },
+    })
   }
 }

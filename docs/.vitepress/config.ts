@@ -1,6 +1,11 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
+  vite: {
+    ssr: {
+      noExternal: ['@nolebase/vitepress-plugin-enhanced-readabilities', '@nolebase/ui']
+    }
+  },
   base: '/qq-keai-zyu-O-o-bot-doc/',
   title: '可爱zyu的bot',
   description: '一个可爱的 QQ 官方机器人 · 全量 Markdown 互动 · 游戏/资讯/工具多元互联',
