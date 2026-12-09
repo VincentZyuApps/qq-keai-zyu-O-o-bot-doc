@@ -42,6 +42,31 @@ html[data-font="lxgw"] .vp-code {
   font-family: var(--vp-font-family-mono);
 }
 
+/* 导航栏排序：字体开关置于 GitHub 图标左侧，中间以竖线分隔 */
+.VPNavBar .content-body .nav-font-slot {
+  order: 1;
+  display: flex;
+  align-items: center;
+}
+
+.VPNavBar .content-body .VPNavBarSocialLinks {
+  order: 2;
+}
+
+.VPNavBar .content-body .VPNolebaseEnhancedReadabilitiesMenu {
+  order: 3;
+}
+
+/* 字体开关与 GitHub 图标之间的竖向分隔线 */
+.VPNavBar .content-body .VPNavBarSocialLinks::before {
+  margin-right: 12px;
+  margin-left: 12px;
+  width: 1px;
+  height: 24px;
+  background-color: var(--vp-c-divider);
+  content: "";
+}
+
 /* 提高正文部分宽度上限，收窄两侧多余留白 */
 .VPDoc .content-container {
   max-width: 1200px !important;

@@ -19,7 +19,10 @@ export default {
   extends: DefaultTheme,
   Layout: () => {
     return h(DefaultTheme.Layout, null, {
-      'nav-bar-content-after': () => [h(FontToggle), h(NolebaseEnhancedReadabilitiesMenu)],
+      'nav-bar-content-after': () => [
+        h('div', { class: 'nav-font-slot' }, [h(FontToggle)]),
+        h(NolebaseEnhancedReadabilitiesMenu)
+      ],
       'nav-screen-content-after': () => h(NolebaseEnhancedReadabilitiesScreenMenu),
     })
   },
