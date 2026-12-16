@@ -17,5 +17,8 @@ readme.md linguist-detectable=true linguist-documentation=false
 
 # Scripts directory override (prevent scripts/ from being treated as vendored/documentation)
 scripts/** linguist-detectable=true linguist-documentation=false linguist-vendored=false
+scripts/*.py linguist-detectable=true linguist-generated=false linguist-vendored=false
+scripts/*.cjs linguist-detectable=true linguist-generated=false linguist-vendored=false
+scripts/README.md linguist-detectable=true linguist-documentation=false linguist-generated=false linguist-vendored=false
 
 docs/.vitepress/theme/menus-data.ts linguist-detectable=false linguist-generated=true

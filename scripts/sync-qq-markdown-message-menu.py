@@ -2,6 +2,8 @@
 # requires-python = ">=3.11"
 # dependencies = ["PyYAML>=6.0,<7"]
 # ///
+# 💬 通过 SSH/SCP 同步 Koishi 机器人发送的 Markdown 消息菜单文件。
+# 📱 QQ 客户端输入 / 时的指令面板由 sync-qq-client-command-panels.py 同步。
 """Sync QQ Markdown menu files with Koishi over OpenSSH SCP."""
 import argparse
 import pathlib

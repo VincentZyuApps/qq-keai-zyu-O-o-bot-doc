@@ -8,10 +8,10 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "sync:menu": "uv run scripts/sync-qq-markdown-menu.py",
-    "menu:sync": "uv run scripts/sync-qq-markdown-menu.py",
+    "sync:menu": "uv run scripts/sync-qq-markdown-message-menu.py",
+    "menu:sync": "uv run scripts/sync-qq-markdown-message-menu.py",
     "menu:generate": "node scripts/update-qq-markdown-menu-data.cjs",
-    "menu:panel": "uv run scripts/sync-qq-command-panels.py"
+    "menu:panel": "uv run scripts/sync-qq-client-command-panels.py"
   },
   "engines": {
     "node": ">=18.0.0"

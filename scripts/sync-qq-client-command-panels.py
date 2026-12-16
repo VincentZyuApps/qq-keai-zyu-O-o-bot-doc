@@ -2,6 +2,8 @@
 # requires-python = ">=3.11"
 # dependencies = ["PyYAML>=6.0,<7"]
 # ///
+# 📱 同步腾讯 QQ 客户端输入 / 时显示的指令面板及其描述。
+# 💬 机器人发送的 Markdown 消息菜单由 sync-qq-markdown-message-menu.py 同步。
 """Inspect or update existing QQ command-panel descriptions. Credentials never appear in logs."""
 import argparse
 import datetime

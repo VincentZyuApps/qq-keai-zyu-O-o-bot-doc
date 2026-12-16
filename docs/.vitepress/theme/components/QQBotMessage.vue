@@ -12,6 +12,22 @@
       </button>
     </div>
 
+    <div :class="['qq-preview-layout', { 'qq-preview-single': !showTabs }]">
+    <section v-if="showTabs" class="qq-client-panel" aria-label="QQ 客户端指令面板预览">
+      <div class="qq-client-panel-header">📱 QQ 客户端指令面板</div>
+      <p class="qq-client-panel-note">根据仓库配置生成的预览，实际内容以 QQ 客户端为准。</p>
+      <button
+        v-for="item in QQ_CLIENT_COMMAND_PANEL_ITEMS"
+        :key="item.name"
+        class="qq-client-panel-item"
+        type="button"
+        @click="handlePanelCommand(item.name)"
+      >
+        <span class="qq-client-command">/{{ item.name.replace(/^\//, '') }}</span>
+        <span class="qq-client-description">{{ item.description }}</span>
+      </button>
+    </section>
+
     <!-- 1:1 仿真 QQ 聊天舞台 -->
     <div class="qq-chat-stage">
       <div class="qq-message-row">
@@ -58,6 +74,7 @@
         </div>
       </div>
     </div>
+    </div>
 
     <!-- 复制成功的轻量级 Toast 提示 -->
     <transition name="toast-fade">
@@ -72,7 +89,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { withBase } from 'vitepress'
-import { MENUS_DATA } from '../menus-data'
+import { QQ_MARKDOWN_MESSAGE_MENUS_DATA, QQ_CLIENT_COMMAND_PANEL_ITEMS } from '../menus-data'
 
 const props = withDefaults(
   defineProps<{
@@ -149,7 +166,7 @@ function handleCommandTrigger(cmd: string) {
 
   // 检查是否跳转到对应菜单
   const matchedMenuKey = findMatchingMenu(cmd)
-  if (matchedMenuKey && (MENUS_DATA as any)[matchedMenuKey]) {
+  if (matchedMenuKey && (QQ_MARKDOWN_MESSAGE_MENUS_DATA as any)[matchedMenuKey]) {
     switchMenu(matchedMenuKey)
     const matched = menuList.find(m => m.key === matchedMenuKey)
     const label = matched ? matched.label : matchedMenuKey
@@ -159,8 +176,20 @@ function handleCommandTrigger(cmd: string) {
   }
 }
 
+function handlePanelCommand(name: string) {
+  const cmd = `/${name.replace(/^\//, '')}`
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(cmd).catch(() => {})
+  const key = Object.keys(QQ_MARKDOWN_MESSAGE_MENUS_DATA).find(k => k.toLowerCase() === name.replace(/^\//, '').toLowerCase())
+  if (key) {
+    switchMenu(key)
+    showToast(`已切换至 ${key} 并复制指令`)
+  } else {
+    showToast(`已复制指令: ${cmd}`)
+  }
+}
+
 const currentMenuData = computed(() => {
-  return (MENUS_DATA as any)[currentMenuKey.value] || null
+  return (QQ_MARKDOWN_MESSAGE_MENUS_DATA as any)[currentMenuKey.value] || null
 })
 
 const keyboardRows = computed(() => {
@@ -293,6 +322,44 @@ onUnmounted(() => {
   align-items: center;
   position: relative;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.qq-preview-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 360px) minmax(0, 580px);
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+  max-width: 960px;
+}
+.qq-client-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
+  background: var(--vp-c-bg-soft);
+}
+.qq-preview-single { grid-template-columns: minmax(0, 580px); justify-content: center; }
+.qq-client-panel-header { font-weight: 700; color: var(--vp-c-text-1); }
+.qq-client-panel-note { margin: 6px 0 12px; font-size: 12px; line-height: 1.5; color: var(--vp-c-text-2); }
+.qq-client-panel-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 8px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--vp-c-text-1);
+}
+.qq-client-panel-item:hover, .qq-client-panel-item:focus-visible { background: var(--vp-c-bg-mute); }
+.qq-client-panel-item:focus-visible { outline: 2px solid var(--vp-c-brand-1); }
+.qq-client-command { flex-shrink: 0; font-weight: 600; }
+.qq-client-description { min-width: 0; overflow-wrap: anywhere; text-align: right; font-size: 12px; color: var(--vp-c-text-2); }
+@media (max-width: 760px) {
+  .qq-preview-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* 顶部选择 Tabs */
