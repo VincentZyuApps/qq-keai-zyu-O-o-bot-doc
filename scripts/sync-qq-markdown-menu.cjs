@@ -1,30 +1,21 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { parseEnv, menuNames } = require('./menu-config.cjs');
 
 // 读取 .env 配置
 const envPath = path.join(__dirname, '.env');
-const env = {};
-if (fs.existsSync(envPath)) {
-  const lines = fs.readFileSync(envPath, 'utf8').split('\n');
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const idx = trimmed.indexOf('=');
-    if (idx !== -1) {
-      env[trimmed.substring(0, idx).trim()] = trimmed.substring(idx + 1).trim();
-    }
-  }
-}
+const localEnv = parseEnv(envPath);
+const env = { ...parseEnv(path.join(__dirname, '.env.example')), ...localEnv };
 
 const REMOTE_HOST = env.REMOTE_HOST;
 const REMOTE_PORT = env.REMOTE_PORT || '22';
 const REMOTE_USER = env.REMOTE_USER;
-const REMOTE_MENU_DIR = env.REMOTE_MENU_DIR;
+const REMOTE_MENU_DIR = localEnv.REMOTE_KOISHI_DIR ? path.posix.join(localEnv.REMOTE_KOISHI_DIR, env.REMOTE_MENU_RELATIVE_DIR || 'data/qq-markdown-button-v2') : localEnv.REMOTE_MENU_DIR;
 const LOCAL_MENU_DIR = path.resolve(__dirname, '..', env.LOCAL_MENU_DIR || 'menu');
 
 // 校验必要的环境配置
-if (!REMOTE_HOST || !REMOTE_USER || !REMOTE_MENU_DIR) {
+if (!fs.existsSync(envPath) || !REMOTE_HOST || REMOTE_HOST === 'your-server-ip' || !REMOTE_USER || REMOTE_USER === 'your_username' || !REMOTE_MENU_DIR || REMOTE_MENU_DIR.startsWith('/path/to/')) {
   console.error('❌ 错误: 缺少必要的环境配置！');
   console.error('必须在 scripts/.env 文件中或系统环境变量中提供以下配置项：');
   if (!REMOTE_HOST) console.error('  - REMOTE_HOST (远程主机地址)');
@@ -34,17 +25,7 @@ if (!REMOTE_HOST || !REMOTE_USER || !REMOTE_MENU_DIR) {
   process.exit(1);
 }
 
-const MENU_LIST = [
-  '帮助菜单',
-  '关于bot',
-  'Minecraft菜单',
-  '光遇菜单',
-  'cs2菜单',
-  '点歌菜单',
-  '绘图菜单',
-  '工具菜单',
-  '资讯菜单'
-];
+const MENU_LIST = menuNames(env);
 
 const isReverse = process.argv.includes('-r') || process.argv.includes('--reverse') || process.argv.includes('push');
 

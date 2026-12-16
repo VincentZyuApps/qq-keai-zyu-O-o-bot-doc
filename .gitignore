@@ -9,7 +9,10 @@ docs/.vitepress/cache/
 # Environment Variables & Secrets
 .env
 scripts/.env
+scripts/.env.bak.*
 *.env.local
+scripts/backups/
+__pycache__/
 
 # System & Editor
 .DS_Store
