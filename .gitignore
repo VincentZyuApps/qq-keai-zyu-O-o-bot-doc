@@ -10,6 +10,8 @@ docs/.vitepress/cache/
 .env
 scripts/.env
 scripts/.env.bak.*
+scripts/config.yaml
+scripts/config.yaml.bak.*
 *.env.local
 scripts/backups/
 __pycache__/

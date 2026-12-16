@@ -22,21 +22,12 @@ API = 'https://api.bot.qq.com'
 TOKEN_URL = 'https://bots.qq.com/app/getAppAccessToken'
 
 
-def read_env(file):
-    result = {}
+def read_config(file):
     if not file.exists():
-        return result
-    for raw in file.read_text(encoding='utf-8').splitlines():
-        line = raw.strip()
-        if not line or line.startswith('#'):
-            continue
-        key, sep, value = line.partition('=')
-        if not sep or not key.replace('_', 'a').isalnum() or key[0].isdigit():
-            raise ValueError('Invalid dotenv entry')
-        value = value.strip()
-        if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0]:
-            value = value[1:-1]
-        result[key] = value
+        return {}
+    result = yaml.safe_load(file.read_text(encoding='utf-8'))
+    if not isinstance(result, dict):
+        raise ValueError('Invalid YAML configuration')
     return result
 
 
@@ -75,7 +66,7 @@ def remote_credentials(env, expected_id):
     host, user = env.get('REMOTE_HOST'), env.get('REMOTE_USER')
     root, instance = env.get('REMOTE_KOISHI_DIR'), env.get('QQ_ADAPTER_INSTANCE')
     if not host or host == 'your-server-ip' or not user or user == 'your_username' or not root or root.startswith('/path/to/'):
-        raise ValueError('Configure remote SSH and REMOTE_KOISHI_DIR in scripts/.env')
+        raise ValueError('Configure remote SSH and koishi_dir in scripts/config.yaml')
     if not instance or instance.endswith(':example') or not instance.startswith(('adapter-qq:', 'adapter-qq-crack:')):
         raise ValueError('Select an enabled adapter-qq or adapter-qq-crack instance')
     remote_path = root.rstrip('/') + '/koishi.yml'
@@ -115,26 +106,27 @@ def access_token(env):
         try:
             result = request('POST', TOKEN_URL, {'appId': ident, 'clientSecret': secret})
             if not result.get('access_token'): raise RuntimeError('Token response missing access_token')
-            return ident, result['access_token'], 'dotenv'
+            return ident, result['access_token'], 'config.yaml'
         except ApiError as exc:
             if exc.code not in ('100007', '100016', '10004'):
                 raise
-            print('dotenv credentials rejected; checking configured SSH fallback', file=sys.stderr)
+            print('Configured credentials rejected; checking SSH fallback', file=sys.stderr)
     ident, secret = remote_credentials(env, ident)
     result = request('POST', TOKEN_URL, {'appId': ident, 'clientSecret': secret})
     if not result.get('access_token'): raise RuntimeError('Token response missing access_token')
     return ident, result['access_token'], 'SSH/YAML'
 
 
-def get_items(env):
+def get_items(config):
     items = []
-    for i in range(1, 21):
-        name, desc = env.get(f'QQ_PANEL_{i}_NAME'), env.get(f'QQ_PANEL_{i}_DESC')
-        if name is None and desc is None:
-            if any(env.get(f'QQ_PANEL_{j}_NAME') is not None for j in range(i + 1, 21)):
-                raise ValueError('Panel entries must be consecutive')
-            break
-        if not name or desc is None:
+    entries = config.get('command_panel')
+    if not isinstance(entries, list) or len(entries) > 20:
+        raise ValueError('Invalid command_panel')
+    for i, entry in enumerate(entries, 1):
+        if not isinstance(entry, dict):
+            raise ValueError(f'Incomplete panel entry {i}')
+        name, desc = entry.get('name'), entry.get('description')
+        if not isinstance(name, str) or not name or not isinstance(desc, str):
             raise ValueError(f'Incomplete panel entry {i}')
         width = lambda text: sum(1 if ord(c) < 128 else 2 for c in text)
         if width(name) > 14 or width(desc) > 30:
@@ -163,17 +155,15 @@ def main():
     parser.add_argument('--apply', action='store_true', help='Update uniquely selected existing panels')
     parser.add_argument('--scope', choices=['group', 'c2c', 'both'], default='both')
     args = parser.parse_args()
-    local = read_env(HERE / '.env')
-    if not local: raise ValueError('scripts/.env is required')
-    env = {**read_env(HERE / '.env.example'), **local}
-    # Real credentials and remote destinations must never fall back to example values.
-    for key in ('QQ_BOT_APP_ID', 'QQ_BOT_SECRET', 'REMOTE_HOST', 'REMOTE_USER', 'REMOTE_KOISHI_DIR', 'QQ_ADAPTER_INSTANCE'):
-        env[key] = local.get(key, '')
-    legacy = local.get('REMOTE_MENU_DIR', '')
-    suffix = '/data/qq-markdown-button-v2'
-    if not env['REMOTE_KOISHI_DIR'] and legacy.endswith(suffix):
-        env['REMOTE_KOISHI_DIR'] = legacy[:-len(suffix)]
-    desired = get_items(env)
+    local = read_config(HERE / 'config.yaml')
+    if not local: raise ValueError('scripts/config.yaml is required')
+    config = {**read_config(HERE / 'config.example.yaml'), **local}
+    remote, qq = local.get('remote') or {}, local.get('qq') or {}
+    env = {'REMOTE_HOST': remote.get('host', ''), 'REMOTE_PORT': str(remote.get('port', 22)),
+           'REMOTE_USER': remote.get('user', ''), 'REMOTE_KOISHI_DIR': remote.get('koishi_dir', ''),
+           'QQ_BOT_APP_ID': str(qq.get('app_id') or ''), 'QQ_BOT_SECRET': qq.get('secret') or '',
+           'QQ_ADAPTER_INSTANCE': qq.get('adapter_instance', '')}
+    desired = get_items(config)
     ident, token, source = access_token(env)
     print(f'Credential source: {source}; AppID: …{ident[-4:]}')
     scopes = ['group', 'c2c'] if args.scope == 'both' else [args.scope]

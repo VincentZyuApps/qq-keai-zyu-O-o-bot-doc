@@ -1,31 +1,30 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
-const { parseEnv, menuNames } = require('./menu-config.cjs');
+const { loadConfig, menuNames } = require('./menu-config.cjs');
 
-// 读取 .env 配置
-const envPath = path.join(__dirname, '.env');
-const localEnv = parseEnv(envPath);
-const env = { ...parseEnv(path.join(__dirname, '.env.example')), ...localEnv };
+const configPath = path.join(__dirname, 'config.yaml');
+const config = loadConfig();
+const remote = config.remote;
 
-const REMOTE_HOST = env.REMOTE_HOST;
-const REMOTE_PORT = env.REMOTE_PORT || '22';
-const REMOTE_USER = env.REMOTE_USER;
-const REMOTE_MENU_DIR = localEnv.REMOTE_KOISHI_DIR ? path.posix.join(localEnv.REMOTE_KOISHI_DIR, env.REMOTE_MENU_RELATIVE_DIR || 'data/qq-markdown-button-v2') : localEnv.REMOTE_MENU_DIR;
-const LOCAL_MENU_DIR = path.resolve(__dirname, '..', env.LOCAL_MENU_DIR || 'menu');
+const REMOTE_HOST = remote.host;
+const REMOTE_PORT = remote.port || '22';
+const REMOTE_USER = remote.user;
+const REMOTE_MENU_DIR = remote.koishi_dir && path.posix.join(remote.koishi_dir, remote.menu_relative_dir || 'data/qq-markdown-button-v2');
+const LOCAL_MENU_DIR = path.resolve(__dirname, '..', config.local_menu_dir || 'menu');
 
 // 校验必要的环境配置
-if (!fs.existsSync(envPath) || !REMOTE_HOST || REMOTE_HOST === 'your-server-ip' || !REMOTE_USER || REMOTE_USER === 'your_username' || !REMOTE_MENU_DIR || REMOTE_MENU_DIR.startsWith('/path/to/')) {
+if (!fs.existsSync(configPath) || !REMOTE_HOST || REMOTE_HOST === 'your-server-ip' || !REMOTE_USER || REMOTE_USER === 'your_username' || !REMOTE_MENU_DIR || REMOTE_MENU_DIR.startsWith('/path/to/')) {
   console.error('❌ 错误: 缺少必要的环境配置！');
-  console.error('必须在 scripts/.env 文件中或系统环境变量中提供以下配置项：');
+  console.error('必须在 scripts/config.yaml 中提供以下配置项：');
   if (!REMOTE_HOST) console.error('  - REMOTE_HOST (远程主机地址)');
   if (!REMOTE_USER) console.error('  - REMOTE_USER (SSH 用户名)');
   if (!REMOTE_MENU_DIR) console.error('  - REMOTE_MENU_DIR (远程 Koishi 菜单目录路径)');
-  console.error('\n请复制 scripts/.env.example 为 scripts/.env 并填入实际配置后再运行。');
+  console.error('\n请复制 scripts/config.example.yaml 为 scripts/config.yaml 并填入实际配置后再运行。');
   process.exit(1);
 }
 
-const MENU_LIST = menuNames(env);
+const MENU_LIST = menuNames(config);
 
 const isReverse = process.argv.includes('-r') || process.argv.includes('--reverse') || process.argv.includes('push');
 

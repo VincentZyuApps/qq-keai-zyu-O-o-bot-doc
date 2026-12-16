@@ -67,13 +67,13 @@ yarn docs:preview
 
 ```bash
 # 复制并配置私密连接凭证
-cp scripts/.env.example scripts/.env
+cp scripts/config.example.yaml scripts/config.yaml
 
 # 执行脱敏同步（自动过滤冗余备份文件）
 yarn sync:menu
 ```
 
-`yarn sync:menu` 会覆盖本地菜单；`yarn sync:menu push` 将本地菜单推送到服务器，执行前请备份远端。菜单列表与 QQ 指令面板示例维护在 `scripts/.env.example`，本机配置放在不提交的 `scripts/.env`。
+`yarn sync:menu` 会覆盖本地菜单；`yarn sync:menu push` 将本地菜单推送到服务器，执行前请备份远端。菜单列表与 QQ 指令面板示例维护在 `scripts/config.example.yaml`，本机配置放在不提交的 `scripts/config.yaml`。本地配置中的列表整体替换示例列表；连接和凭据不会从示例文件继承。
 
 更新网站预览数据并构建：
 
@@ -88,7 +88,7 @@ QQ 客户端 `/` 指令面板的只读预览：
 uv run scripts/sync-qq-command-panels.py
 ```
 
-确认备份和目标后，追加 `--apply` 更新已有的唯一全局面板。群聊和单聊分别处理；脚本不会创建或删除面板。QQ 适配器可能在重启时按 Koishi 配置覆盖群聊面板，因此需要同时核对适配器配置。凭据优先读取 `.env`，缺失或明确鉴权失败时可通过 SSH 读取指定的 Koishi 适配器；不要提交实际密钥。
+确认备份和目标后，追加 `--apply` 更新已有的唯一全局面板。群聊和单聊分别处理；脚本不会创建或删除面板。QQ 适配器可能在重启时按 Koishi 配置覆盖群聊面板，因此需要同时核对适配器配置。凭据优先读取 `config.yaml`，缺失或明确鉴权失败时可通过 SSH 读取指定的 Koishi 适配器；不要提交实际密钥。
 
 ---
 

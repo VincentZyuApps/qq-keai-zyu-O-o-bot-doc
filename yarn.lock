@@ -1382,6 +1382,11 @@ vue@^3.5.12, vue@^3.5.13:
     "@vue/server-renderer" "3.5.45"
     "@vue/shared" "3.5.45"
 
+yaml@^2.9.1:
+  version "2.9.1"
+  resolved "https://registry.npmmirror.com/yaml/-/yaml-2.9.1.tgz#c16233fb31944e705cfefaff38795587f57588ce"
+  integrity sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==
+
 zwitch@^2.0.4:
   version "2.0.4"
   resolved "https://registry.npmmirror.com/zwitch/-/zwitch-2.0.4.tgz#c827d4b0acb76fc3e685a4c6ec2902d51070e9d7"
