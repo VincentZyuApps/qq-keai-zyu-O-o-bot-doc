@@ -11,6 +11,7 @@
     "sync:menu": "uv run scripts/sync-qq-markdown-message-menu.py",
     "menu:sync": "uv run scripts/sync-qq-markdown-message-menu.py",
     "menu:generate": "node scripts/update-qq-markdown-menu-data.cjs",
+    "menu:test": "node --test scripts/menu-data.test.cjs && uv run scripts/test_command_panels.py",
     "menu:panel": "uv run scripts/sync-qq-client-command-panels.py"
   },
   "engines": {

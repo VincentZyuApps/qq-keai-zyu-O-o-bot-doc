@@ -19,15 +19,15 @@
 ### 🏠 首页全局视图与功能矩阵
 ![首页全局视图](preview/preview.homepage.png)
 
-### 📱 1:1 仿真 Markdown 菜单交互
+### 📱 Markdown 消息预览
 ![仿真菜单交互](preview/preview.menu.png)
 
 ---
 
 ## 📌 项目亮点
 
-- **1:1 像素级 QQ 客户端渲染**：在 Web 网页中完美复刻手机与桌面 QQ 的消息气泡体验，支持深色（Dark）与浅色（Light）双主题随心切换。
-- **真实指令点击无缝跳转与复制**：仿真官方蓝字 `<qqbot-cmd-input>` 标签，点击不仅将对应指令复制到剪贴板，还支持直接在聊天气泡内丝滑切换子菜单！
+- **[群聊与私聊指令面板](https://vincentzyuapps.github.io/qq-keai-zyu-O-o-bot-doc/menus.html)** 支持在首页和菜单页切换场景，查看 QQ 输入 `/` 后的指令列表。电脑端可悬停查看对应分类，窄屏下点「全部指令」展开。
+- **点击复制与预览** 支持指令、蓝字和底部键盘。匹配到菜单时会同步更新消息气泡，网页不会替你在 QQ 发送消息。支持深色和浅色主题。
 - **纯正 Git 历史演进**：`menu/` 目录完整保留了自 2026 年 6 月至今的 8 轮真实菜单升级 Commit 记录。
 - **双向菜单同步**：内置 `scripts/sync-qq-markdown-message-menu.py`，支持在本地与服务器间同步菜单文件。
 
@@ -63,34 +63,22 @@ yarn docs:preview
 
 ---
 
-## 🔄 从服务器同步最新菜单
+## 🔄 更新网站菜单
 
-菜单同步需要安装 `uv` 和系统 OpenSSH（`ssh` / `scp`）；网站生成需要 Node.js 和 Yarn。
-
-```bash
-# 复制并配置私密连接凭证
-cp scripts/config.example.yaml scripts/config.yaml
-
-# 执行脱敏同步（自动过滤冗余备份文件）
-yarn sync:menu
-```
-
-`yarn sync:menu`（或 `yarn menu:sync`）会覆盖本地菜单；`yarn sync:menu push` 将本地菜单推送到服务器，执行前请备份远端。使用 `--menu 光遇菜单` 可只同步指定菜单。菜单列表与 QQ 指令面板示例维护在 `scripts/config.example.yaml`，本机配置放在不提交的 `scripts/config.yaml`。本地配置中的列表整体替换示例列表；连接和凭据不会从示例文件继承。
-
-更新网站预览数据并构建：
+网站优先使用 `menu/command-panel/` 中的群聊、私聊公开快照，以及 `menu/<菜单名>/raw/` 中的消息模板。修改本地内容后执行以下命令，再一起提交原始数据与生成的 `docs/.vitepress/theme/menus-data.ts`。GitHub Pages 构建只使用仓库文件。
 
 ```bash
 yarn menu:generate
+yarn menu:test
 yarn docs:build
 ```
 
-QQ 客户端 `/` 指令面板的只读预览：
+测试需要 `uv`，可使用模拟数据运行。普通网站构建无需机器人凭证或 SSH。
 
-```bash
-yarn menu:panel
-```
+> [!IMPORTANT]
+> 每次使用机器人凭证访问腾讯、通过 SSH/SCP 访问内网或读取远程配置之前，必须取得仓库主人对本次范围的明确授权。写回另行确认。详见 [AGENTS.md](AGENTS.md)。
 
-确认备份和目标后，追加 `--apply` 更新已有的唯一全局面板。群聊和单聊分别处理；脚本不会创建或删除面板。QQ 适配器可能在重启时按 Koishi 配置覆盖群聊面板，因此需要同时核对适配器配置。凭据优先读取 `config.yaml`，缺失或明确鉴权失败时可通过 SSH 读取指定的 Koishi 适配器；不要提交实际密钥。
+获得对应授权后，可用 `yarn menu:panel --check` 对比本地配置与腾讯，用 `yarn menu:panel --export` 刷新本地公开快照。脚本默认禁用 SSH 回退。`yarn menu:sync` 通过 SCP 拉取 Koishi 消息模板，会覆盖本地文件。各场景配置、授权参数与退出码见 [脚本说明](scripts/README.md)。
 
 ---
 
