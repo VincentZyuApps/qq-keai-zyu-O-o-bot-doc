@@ -1,14 +1,13 @@
 ---
 title: "📱 交互菜单演示"
+aside: false
 ---
 
-# 📱 交互式菜单中心
+# 📱 QQ 指令菜单
 
-> 💡 **交互说明**：本页面完全按 QQ 客户端 **1:1 像素级呈现** 当前运行在机器人中的各板块菜单。
-> - 点击气泡内的 **蓝色指令文字**，可立即将对应指令复制到剪贴板，并直接在气泡内无缝跳转对应菜单！
-> - 点击顶部的切换按钮，可随时切换预览不同的菜单板块。
-> - 客户端指令面板来自仓库配置，点击条目可复制指令并预览对应消息；实际面板以 QQ 客户端为准。
-> - 支持随页面切换 **深色（Dark）** 与 **浅色（Light）** 双主题！
+切换**群聊**或**私聊**，查看在 QQ 输入 `/` 时的指令列表。点指令或气泡里的蓝字即可复制，有对应菜单时还会显示回复。网页不会替你发消息。
+
+电脑上可悬停查看分类与指令的对应关系。手机上点**全部指令**展开列表，选好后自动收起。面板来自最近一次同步的快照，实际内容以 QQ 为准。
 
 <QQBotMessage :showTabs="true" initialMenu="帮助菜单" />
 
@@ -18,14 +17,15 @@ title: "📱 交互菜单演示"
     本机器人在 QQ 客户端中运行的强大 Markdown 指令菜单与交互按钮，由开源插件 
     <a href="https://github.com/koishi-shangxue-plugins/koishi-shangxue-apps/tree/main/plugins/qq-markdown-button" target="_blank" rel="noopener noreferrer">
       <b>@shangxueink/koishi-plugin-qq-markdown-button</b> ↗
-    </a> 驱动模板解析，特别感谢作者打造的好用的 Markdown 菜单插件！<br>
-    <span style="font-size: 0.85rem; color: var(--vp-c-text-2);">（注：上方演示为网页端参考 QQ 原生客户端 Markdown 按钮消息规范实现的 1:1 仿真交互）</span>
+    </a> 驱动模板解析，特别感谢作者打造的好用的 Markdown 菜单插件！
   </p>
 </div>
 
 ---
 
 ## 📋 功能分类说明
+
+<div class="menu-function-table" tabindex="0" role="region" aria-label="功能分类与核心指令">
 
 | 分类板块 | 主要功能涵盖 | 核心指令 |
 | :--- | :--- | :--- |
@@ -38,3 +38,5 @@ title: "📱 交互菜单演示"
 | **🎨 绘图与整活** | BA Logo、图片对称、Otto活字印刷发音人、Fa♂哲学原声图鉴、语录图制作 | `/ba`、`/otto`、`/fa`、`/aqt`、`/左对称` |
 | **🎵 点歌与音频** | 网易云/落月多模式点歌、点词，支持 SVG/Canvas/图片等多种渲染输出 | `/网易点歌svg`、`/落月点歌canvas` |
 | **ℹ️ 关于bot** | 机器人背景设定、开发者信息与版本历程 | `/关于bot` |
+
+</div>

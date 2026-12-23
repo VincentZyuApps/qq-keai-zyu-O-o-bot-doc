@@ -58,10 +58,10 @@ features:
 </div>
 
 <div style="text-align: center; margin: 3rem 0 1rem 0;">
-  <h2>📱 真实客户端效果演示（1:1 像素级交互）</h2>
+  <h2>📱 试试 QQ 指令菜单</h2>
   <p style="color: var(--vp-c-text-2); line-height: 1.6;">
-    下方为网页端 1:1 模拟的手机 QQbot 发送的 Markdown 按钮指令菜单聊天气泡<br>
-    点击任意蓝字可体验无缝切换菜单与指令复制：
+    选择群聊或私聊，看看在 QQ 输入「/」时有哪些指令。<br>
+    点一条指令即可预览回复并复制，回到 QQ 粘贴后发送。
   </p>
 </div>
 
@@ -73,8 +73,7 @@ features:
     本机器人在 QQ 客户端中运行的强大 Markdown 指令菜单与交互按钮，由开源插件 
     <a href="https://github.com/koishi-shangxue-plugins/koishi-shangxue-apps/tree/main/plugins/qq-markdown-button" target="_blank" rel="noopener noreferrer">
       <b>@shangxueink/koishi-plugin-qq-markdown-button</b> ↗
-    </a> 驱动模板解析，特别感谢作者打造的好用的 Markdown 菜单插件！<br>
-    <span style="font-size: 0.85rem; color: var(--vp-c-text-2);">（注：上方演示为网页端参考 QQ 原生客户端 Markdown 按钮消息规范实现的 1:1 仿真交互）</span>
+    </a> 驱动模板解析，特别感谢作者打造的好用的 Markdown 菜单插件！
   </p>
 </div>
 

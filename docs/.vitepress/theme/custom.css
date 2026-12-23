@@ -52,6 +52,17 @@ html[data-font="lxgw"] * {
   content: "";
 }
 
+/* 小屏只滚动表格或横向导航，保持指令面板与页面同宽。 */
+.menu-function-table {
+  overflow-x: auto;
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .VPNavBar .container > .content { min-width: 0; }
+  .VPNavBar .VPNavBarMenu { overflow-x: auto; scrollbar-width: thin; }
+  .VPNavBar .VPNavBarMenuLink { padding-inline: 6px; font-size: 13px; }
+}
+
 /* 提高正文部分宽度上限，收窄两侧多余留白 */
 .VPDoc .content-container {
   max-width: 1200px !important;

@@ -740,41 +740,92 @@ export const QQ_MARKDOWN_MESSAGE_MENUS_DATA = {
   }
 };
 
-export const QQ_CLIENT_COMMAND_PANEL_ITEMS = [
-  {
-    "name": "帮助菜单",
-    "description": "📖✨ 查看机器人完整功能与帮助 🎉"
+export const QQ_MARKDOWN_MESSAGE_OVERRIDES = {
+  "group": {},
+  "c2c": {}
+};
+
+export const QQ_CLIENT_COMMAND_PANELS = {
+  "group": {
+    "source": "snapshot",
+    "items": [
+      {
+        "name": "帮助菜单",
+        "description": "📖✨ 查看机器人完整功能与帮助 🎉"
+      },
+      {
+        "name": "关于bot",
+        "description": "🤖✨ 查看Bot介绍与开发者信息 💡"
+      },
+      {
+        "name": "Minecraft菜单",
+        "description": "MC服务器状态与成就皮肤喵"
+      },
+      {
+        "name": "光遇菜单",
+        "description": "光遇每日任务与抽签光翼喵"
+      },
+      {
+        "name": "cs2菜单",
+        "description": "CS2战绩、库存与SteamID喵"
+      },
+      {
+        "name": "点歌菜单",
+        "description": "多平台与多模式点歌点词喵"
+      },
+      {
+        "name": "绘图菜单",
+        "description": "PJSK表情包与BA Logo制作喵"
+      },
+      {
+        "name": "资讯菜单",
+        "description": "漫展、早报与热榜喵"
+      },
+      {
+        "name": "工具菜单",
+        "description": "免艾特指南、调试与状态监控喵"
+      }
+    ]
   },
-  {
-    "name": "关于bot",
-    "description": "🤖✨ 查看Bot介绍与开发者信息 💡"
-  },
-  {
-    "name": "Minecraft菜单",
-    "description": "MC服务器状态与成就皮肤喵"
-  },
-  {
-    "name": "光遇菜单",
-    "description": "光遇每日任务与抽签光翼喵"
-  },
-  {
-    "name": "cs2菜单",
-    "description": "CS2战绩、库存与SteamID喵"
-  },
-  {
-    "name": "点歌菜单",
-    "description": "多平台与多模式点歌点词喵"
-  },
-  {
-    "name": "绘图菜单",
-    "description": "PJSK表情包与BA Logo制作喵"
-  },
-  {
-    "name": "资讯菜单",
-    "description": "漫展、早报与热榜喵"
-  },
-  {
-    "name": "工具菜单",
-    "description": "免艾特指南、调试与状态监控喵"
+  "c2c": {
+    "source": "snapshot",
+    "items": [
+      {
+        "name": "帮助菜单",
+        "description": "📖✨ 查看机器人完整功能与帮助 🎉"
+      },
+      {
+        "name": "关于bot",
+        "description": "🤖✨ 查看Bot介绍与开发者信息 💡"
+      },
+      {
+        "name": "Minecraft菜单",
+        "description": "MC服务器状态与成就皮肤喵"
+      },
+      {
+        "name": "光遇菜单",
+        "description": "光遇每日任务与抽签光翼喵"
+      },
+      {
+        "name": "cs2菜单",
+        "description": "CS2战绩、库存与SteamID喵"
+      },
+      {
+        "name": "点歌菜单",
+        "description": "多平台与多模式点歌点词喵"
+      },
+      {
+        "name": "绘图菜单",
+        "description": "PJSK表情包与BA Logo制作喵"
+      },
+      {
+        "name": "资讯菜单",
+        "description": "漫展、早报与热榜喵"
+      },
+      {
+        "name": "工具菜单",
+        "description": "免艾特指南、调试与状态监控喵"
+      }
+    ]
   }
-];
+};
