@@ -10,14 +10,20 @@ hero:
     alt: 可爱zyu的bot
   actions:
     - theme: brand
-      text: 🐧 一键拉 Bot 进群 / 发起私聊
-      link: https://bot.q.qq.com/s/x0ZL0Sqm7C
+      text: 🏠 主页
+      link: /
     - theme: alt
       text: 📱 交互菜单演示
       link: /menus
     - theme: alt
+      text: 🧩 插件源码
+      link: /plugins
+    - theme: alt
       text: 📖 免艾特设置指南
       link: /guide
+    - theme: alt
+      text: 🐧 一键拉 Bot 进群 / 发起私聊
+      link: https://bot.q.qq.com/s/x0ZL0Sqm7C
 
 features:
   - icon: 🎮
