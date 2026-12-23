@@ -334,7 +334,7 @@ onUnmounted(() => clearTimeout(toastTimer))
 .qq-preview-layout {
   display: grid;
   scroll-margin-top: calc(var(--vp-nav-height, 64px) + 16px);
-  grid-template-columns: minmax(355px, 42fr) minmax(0, 58fr);
+  grid-template-columns: minmax(390px, 45fr) minmax(0, 55fr);
   align-items: start;
   gap: 20px;
 }
