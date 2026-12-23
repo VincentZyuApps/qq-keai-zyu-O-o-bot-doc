@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 const { buildMenus } = require('./update-qq-markdown-menu-data.cjs');
+const { loadConfig } = require('./menu-config.cjs');
 
 const help = { name: '帮助菜单', description: '帮助' };
 const about = { name: '关于bot', description: '介绍' };
@@ -18,6 +19,15 @@ function fixture(t) {
     fs.writeFileSync(target, typeof value === 'string' ? value : JSON.stringify(value));
   } };
 }
+
+test('生成器只保留公开配置，解析错误不回显原文', t => {
+  const { dir, write } = fixture(t);
+  write('config.example.yaml', config);
+  write('config.yaml', { remote: { host: 'private' }, qq: { secret: 'private' } });
+  assert.deepEqual(loadConfig(dir), config);
+  write('config.yaml', 'qq: { secret: [private');
+  assert.throws(() => loadConfig(dir), { message: 'Cannot read YAML configuration: config.yaml' });
+});
 
 test('缺少快照时，两个场景分别支持公共、独立和旧版列表配置', t => {
   const { dir } = fixture(t);

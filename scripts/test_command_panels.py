@@ -56,6 +56,33 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(panels.main(['--scope', 'group', '--check']), 0)
         self.assertFalse(self.out.exists())
 
+    def test_intentional_difference_between_scopes_is_not_drift(self):
+        (panels.HERE / 'config.yaml').write_text(
+            'qq: {app_id: "test", secret: "test"}\ncommand_panel:\n'
+            '  shared: [{name: 帮助, description: 描述}]\n'
+            '  c2c: [{name: 私聊, description: 描述}]\n', encoding='utf-8')
+        self.respond([record('帮助')], [record('私聊')])
+        self.assertEqual(panels.main(['--check']), 0)
+
+    def test_ssh_fallback_requires_explicit_flag_even_on_auth_error(self):
+        self.api.side_effect = panels.ApiError('100007', 401)
+        with self.assertRaises(panels.ApiError):
+            panels.main([])
+        self.ssh.assert_not_called()
+        self.ssh.side_effect = None
+        self.ssh.return_value = ('test', 'dummy')
+        self.api.side_effect = [panels.ApiError('100007', 401), {'access_token': 'dummy'},
+                                {'records': [record('帮助')]}]
+        self.assertEqual(panels.main(['--scope', 'group', '--allow-ssh', '--check']), 0)
+        self.ssh.assert_called_once()
+
+    def test_malformed_response_does_not_expose_fields(self):
+        self.assertNotIn('private', str(panels.ApiError('private', 401)))
+        self.respond([{'target_type': 'all', 'panel': 'private'}])
+        with self.assertRaisesRegex(ValueError, 'malformed QQ panel items'):
+            panels.main(['--export', '--scope', 'group'])
+        self.assertFalse(self.out.exists())
+
     def test_second_scope_failure_preserves_both(self):
         self.respond([record('帮助')], [record('一'), record('二')])
         with self.assertRaises(ValueError):

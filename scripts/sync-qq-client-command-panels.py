@@ -47,11 +47,14 @@ def request(method, url, body=None, token=None):
             data = json.loads(exc.read())
         except (ValueError, UnicodeDecodeError):
             data = {}
-        raise ApiError(data.get('code', data.get('err_code')), exc.code) from None
+        code = data.get('code', data.get('err_code')) if isinstance(data, dict) else None
+        raise ApiError(code, exc.code) from None
     try:
         result = json.loads(raw) if raw else {}
     except ValueError:
         raise RuntimeError('API returned invalid JSON') from None
+    if not isinstance(result, dict):
+        raise RuntimeError('Unexpected QQ API response')
     code = result.get('code', result.get('err_code', 0))
     if code not in (None, 0, '0'):
         raise ApiError(code, 200)
@@ -60,8 +63,8 @@ def request(method, url, body=None, token=None):
 
 class ApiError(Exception):
     def __init__(self, code, status):
-        self.code = str(code)
-        super().__init__(f'QQ API error code={code}, HTTP={status}')
+        self.code = str(code) if str(code).isdecimal() else 'unknown'
+        super().__init__(f'QQ API error code={self.code}, HTTP={status}')
 
 
 def remote_credentials(env, expected_id):
@@ -149,7 +152,8 @@ def configured_items(config, scope):
 
 
 def command_items(record):
-    items = (record.get('panel') or {}).get('items')
+    panel = record.get('panel')
+    items = panel.get('items') if isinstance(panel, dict) else None
     if not isinstance(items, list) or any(not isinstance(it, dict) or not it.get('type') for it in items):
         raise ValueError('Missing or malformed QQ panel items')
     return normalize_items([
@@ -203,7 +207,10 @@ def list_panels(token, scope):
     while True:
         query = urllib.parse.urlencode({'scope': scope, 'limit': 50, 'cursor': cursor})
         page = request('GET', API + '/v2/panels?' + query, token=token)
-        result.extend(page.get('records') or [])
+        records = page.get('records') or []
+        if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+            raise ValueError('Malformed QQ panel list')
+        result.extend(records)
         cursor = page.get('next_cursor')
         if page.get('is_end') or not cursor: break
         if cursor in seen: raise RuntimeError('Repeated pagination cursor')
@@ -216,6 +223,11 @@ def apply_descriptions(scope, token, record, desired, current):
     if not changes:
         print(f'{scope}: 没有需要写回的同名指令描述')
         return
+    def width(text):
+        return sum(1 if ord(c) < 128 else 2 for c in text)
+    for name, desc in changes.items():
+        if width(name) > 14 or width(desc) > 30:
+            print(f'{scope}: /{name} 名称或描述可能过长，表情计数以平台为准。', file=sys.stderr)
     backupdir = HERE / 'backups'
     backupdir.mkdir(mode=0o700, exist_ok=True)
     stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
@@ -252,6 +264,8 @@ def main(argv=None):
     scopes = ['group', 'c2c'] if args.scope == 'both' else [args.scope]
     desired = {scope: configured_items(config, scope) for scope in scopes}
     remote, qq = local.get('remote') or {}, local.get('qq') or {}
+    if not isinstance(remote, dict) or not isinstance(qq, dict):
+        raise ValueError('Invalid remote or qq configuration')
     env = {'REMOTE_HOST': remote.get('host', ''), 'REMOTE_PORT': str(remote.get('port', 22)),
            'REMOTE_USER': remote.get('user', ''), 'REMOTE_KOISHI_DIR': remote.get('koishi_dir', ''),
            'QQ_BOT_APP_ID': str(qq.get('app_id') or ''), 'QQ_BOT_SECRET': qq.get('secret') or '',
@@ -264,6 +278,8 @@ def main(argv=None):
         eligible = [r for r in list_panels(token, scope) if r.get('target_type') == 'all']
         if len(eligible) != 1:
             raise ValueError(f'{scope}: 需要唯一全局面板，实际找到 {len(eligible)} 个')
+        if args.apply and not eligible[0].get('panel_id'):
+            raise ValueError(f'{scope}: 缺少面板标识')
         records[scope] = eligible[0]
         panels[scope] = command_items(eligible[0])
 

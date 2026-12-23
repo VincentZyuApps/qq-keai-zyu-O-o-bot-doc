@@ -4,15 +4,21 @@ const YAML = require('yaml');
 
 function readConfig(file) {
   if (!fs.existsSync(file)) return {};
-  const value = YAML.parse(fs.readFileSync(file, 'utf8'));
+  // Parser diagnostics must not echo lines from the private configuration.
+  let value;
+  try {
+    value = YAML.parse(fs.readFileSync(file, 'utf8'), { prettyErrors: false, logLevel: 'error' });
+  } catch {
+    throw new Error('Cannot read YAML configuration: ' + path.basename(file));
+  }
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid YAML configuration');
   return value;
 }
-function loadConfig() {
-  const example = readConfig(path.join(__dirname, 'config.example.yaml'));
-  const local = readConfig(path.join(__dirname, 'config.yaml'));
-  // Private connection and credentials never inherit example placeholders.
-  return { ...example, ...local, remote: local.remote || {}, qq: local.qq || {} };
+function loadConfig(dir = __dirname) {
+  const example = readConfig(path.join(dir, 'config.example.yaml'));
+  const local = readConfig(path.join(dir, 'config.yaml'));
+  const { markdown_menus, command_panel } = { ...example, ...local };
+  return { markdown_menus, command_panel };
 }
 function menuNames(config) {
   const names = config.markdown_menus;
