@@ -42,8 +42,8 @@ function select(item: Command) {
       <div class="rail-clock" aria-label="最近会话">◷</div>
       <div class="rail-line" aria-hidden="true"></div>
       <div class="rail-avatars" aria-hidden="true">
-        <span v-for="index in 4" :key="index" class="rail-avatar-wrap" :class="{ selected: index === 1 }">
-          <img :src="avatar" alt="" class="rail-avatar" :class="`rail-avatar-${index}`" />
+        <span class="rail-avatar-wrap selected">
+          <img :src="avatar" alt="" class="rail-avatar" />
         </span>
       </div>
     </aside>
@@ -163,9 +163,6 @@ function select(item: Command) {
   opacity: .95;
   box-shadow: 0 1px 5px rgb(0 0 0 / 28%);
 }
-.rail-avatar-2 { filter: hue-rotate(28deg) saturate(1.15); }
-.rail-avatar-3 { filter: hue-rotate(82deg) saturate(.85) brightness(1.08); }
-.rail-avatar-4 { filter: hue-rotate(148deg) saturate(1.1); }
 .qq-client-panel {
   flex: 1 1 auto;
   min-width: 0;
