@@ -4,11 +4,11 @@
 # ///
 # 📱 同步腾讯 QQ 客户端输入 / 时显示的指令面板及其描述。
 # 💬 机器人发送的 Markdown 消息菜单由 sync-qq-markdown-message-menu.py 同步。
-"""Inspect or update existing QQ command-panel descriptions. Credentials never appear in logs."""
+"""查看、对比或导出 QQ 客户端指令面板，仅 --apply 写回已有指令描述。"""
 import argparse
 import datetime
 import json
-import os
+import tempfile
 import pathlib
 import shlex
 import subprocess
@@ -54,14 +54,14 @@ def request(method, url, body=None, token=None):
         raise RuntimeError('API returned invalid JSON') from None
     code = result.get('code', result.get('err_code', 0))
     if code not in (None, 0, '0'):
-        raise ApiError(code, 200, result.get('message') or result.get('err_msg'))
+        raise ApiError(code, 200)
     return result
 
 
 class ApiError(Exception):
-    def __init__(self, code, status, message=None):
+    def __init__(self, code, status):
         self.code = str(code)
-        super().__init__(f'QQ API error code={code}, HTTP={status}' + (f', message={str(message)[:160]}' if message else ''))
+        super().__init__(f'QQ API error code={code}, HTTP={status}')
 
 
 def remote_credentials(env, expected_id):
@@ -72,7 +72,7 @@ def remote_credentials(env, expected_id):
     if not instance or instance.endswith(':example') or not instance.startswith(('adapter-qq:', 'adapter-qq-crack:')):
         raise ValueError('Select an enabled adapter-qq or adapter-qq-crack instance')
     remote_path = root.rstrip('/') + '/koishi.yml'
-    proc = subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ClearAllForwardings=yes', '-p', env.get('REMOTE_PORT', '22'),
+    proc = subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ClearAllForwardings=yes', '-o', 'StrictHostKeyChecking=yes', '-p', env.get('REMOTE_PORT', '22'),
                            f'{user}@{host}', 'cat -- ' + shlex.quote(remote_path)], capture_output=True, timeout=30, check=True)
     config = yaml.safe_load(proc.stdout)
     candidates = []
@@ -100,7 +100,7 @@ def remote_credentials(env, expected_id):
     return ident, secret
 
 
-def access_token(env):
+def access_token(env, allow_ssh=False):
     ident, secret = env.get('QQ_BOT_APP_ID', ''), env.get('QQ_BOT_SECRET', '')
     if ident == '123456789': ident = ''
     if secret == 'abcdefghijklmnopqrstuvwxyz': secret = ''
@@ -112,31 +112,90 @@ def access_token(env):
         except ApiError as exc:
             if exc.code not in ('100007', '100016', '10004'):
                 raise
-            print('Configured credentials rejected; checking SSH fallback', file=sys.stderr)
+            if not allow_ssh:
+                raise
+    if not allow_ssh:
+        raise ValueError('本机没有完整凭证。仅在获得 SSH 授权后才可加 --allow-ssh。')
     ident, secret = remote_credentials(env, ident)
     result = request('POST', TOKEN_URL, {'appId': ident, 'clientSecret': secret})
     if not result.get('access_token'): raise RuntimeError('Token response missing access_token')
     return ident, result['access_token'], 'SSH/YAML'
 
 
-def get_items(config):
-    items = []
-    entries = config.get('command_panel')
+def normalize_items(entries):
+    """Whitelist public fields and retain the order returned by QQ."""
     if not isinstance(entries, list) or len(entries) > 20:
-        raise ValueError('Invalid command_panel')
-    for i, entry in enumerate(entries, 1):
+        raise ValueError('Expected a command list with at most 20 entries')
+    result, seen = {}, set()
+    for index, entry in enumerate(entries, 1):
         if not isinstance(entry, dict):
-            raise ValueError(f'Incomplete panel entry {i}')
+            raise ValueError(f'Invalid command #{index}')
         name, desc = entry.get('name'), entry.get('description')
-        if not isinstance(name, str) or not name or not isinstance(desc, str):
-            raise ValueError(f'Incomplete panel entry {i}')
-        width = lambda text: sum(1 if ord(c) < 128 else 2 for c in text)
-        if width(name) > 14 or width(desc) > 30:
-            print(f'Warning: panel entry {i} may exceed documented length; platform counting for emoji may differ', file=sys.stderr)
-        items.append((name, desc))
-    if not items or len({name for name, _ in items}) != len(items):
-        raise ValueError('Panel entries must be nonempty and unique')
-    return dict(items)
+        if not isinstance(name, str) or not isinstance(desc, str):
+            raise ValueError(f'Invalid command #{index}')
+        name = name.strip().lstrip('/').strip()
+        if not name or name.lower() in seen or '\n' in name or '\r' in name:
+            raise ValueError(f'Empty, multiline or duplicate command #{index}')
+        seen.add(name.lower())
+        result[name] = desc
+    return result
+
+
+def configured_items(config, scope):
+    panel = config.get('command_panel')
+    if isinstance(panel, dict):
+        panel = panel.get(scope) if panel.get(scope) is not None else panel.get('shared')
+    return normalize_items(panel)
+
+
+def command_items(record):
+    items = (record.get('panel') or {}).get('items')
+    if not isinstance(items, list) or any(not isinstance(it, dict) or not it.get('type') for it in items):
+        raise ValueError('Missing or malformed QQ panel items')
+    return normalize_items([
+        {'name': item.get('name'), 'description': item.get('desc', '')}
+        for item in items if item['type'] == 'command'
+    ])
+
+
+def compare(before, after):
+    lines = []
+    for name, desc in after.items():
+        if name not in before:
+            lines.append(f'+ /{name}')
+        elif desc != before[name]:
+            lines.append(f'~ /{name} 描述变化：{before[name]} → {desc}')
+    for name in before:
+        if name not in after:
+            lines.append(f'- /{name}')
+    # Ignore index shifts due only to inserted/removed entries.
+    old = [key for key in before if key in after]
+    new = [key for key in after if key in before]
+    if old != new:
+        lines.append('↕ 共有指令顺序变化：' + ' → '.join(new))
+    return lines
+
+
+def report(label, differences):
+    print(label)
+    for line in differences or ['一致']:
+        print('  ' + line)
+
+
+def export_panels(panels, directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    for scope, entries in panels.items():
+        public = [{'name': name, 'description': desc} for name, desc in entries.items()]
+        target = directory / f'{scope}.json'
+        with tempfile.NamedTemporaryFile('w', dir=directory, encoding='utf-8', newline='\n', delete=False) as file:
+            tmp = pathlib.Path(file.name)
+            json.dump(public, file, ensure_ascii=False, indent=2)
+            file.write('\n')
+        try:
+            tmp.replace(target)
+        finally:
+            tmp.unlink(missing_ok=True)
+        print(f'已导出 {scope}.json（{len(public)} 条指令）')
 
 
 def list_panels(token, scope):
@@ -152,67 +211,83 @@ def list_panels(token, scope):
     return result
 
 
-def main():
+def apply_descriptions(scope, token, record, desired, current):
+    changes = {name: desc for name, desc in desired.items() if name in current and current[name] != desc}
+    if not changes:
+        print(f'{scope}: 没有需要写回的同名指令描述')
+        return
+    backupdir = HERE / 'backups'
+    backupdir.mkdir(mode=0o700, exist_ok=True)
+    stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    backup = backupdir / f'qq-panel-{scope}-{stamp}.json'
+    backup.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf-8')
+    panel = record['panel']
+    for item in panel['items']:
+        name = str(item.get('name', '')).strip().lstrip('/').strip()
+        if item.get('type') == 'command' and name in changes:
+            item['desc'] = changes[name]
+    payload = {'panel': {'items': panel['items'], 'remark': panel.get('remark', '')}}
+    panel_id = urllib.parse.quote(str(record['panel_id']), safe='')
+    request('PUT', f'{API}/v2/panels/{panel_id}', payload, token=token)
+    updated = command_items(request('GET', f'{API}/v2/panels/{panel_id}', token=token))
+    if any(updated.get(name) != desc for name, desc in changes.items()):
+        raise RuntimeError(f'{scope}: readback mismatch')
+    print(f'{scope}: 已备份并验证更新')
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--apply', action='store_true', help='Update uniquely selected existing panels')
+    parser.add_argument('--apply', action='store_true', help='只更新匹配的指令描述，需单独授权')
     parser.add_argument('--scope', choices=['group', 'c2c', 'both'], default='both')
-    args = parser.parse_args()
+    parser.add_argument('--export', action='store_true', help='导出公开指令到本地，不修改腾讯面板')
+    parser.add_argument('--check', action='store_true', help='检查差异，存在差异时退出码为 1')
+    parser.add_argument('--allow-ssh', action='store_true', help='仅获授权后允许通过 SSH 回退读取凭证')
+    args = parser.parse_args(argv)
+    if args.apply and (args.export or args.check):
+        parser.error('--apply 不能与只读选项 --export 或 --check 同用')
     local = read_config(HERE / 'config.yaml')
-    if not local: raise ValueError('scripts/config.yaml is required')
+    if not local:
+        raise ValueError('scripts/config.yaml is required')
     config = {**read_config(HERE / 'config.example.yaml'), **local}
+    scopes = ['group', 'c2c'] if args.scope == 'both' else [args.scope]
+    desired = {scope: configured_items(config, scope) for scope in scopes}
     remote, qq = local.get('remote') or {}, local.get('qq') or {}
     env = {'REMOTE_HOST': remote.get('host', ''), 'REMOTE_PORT': str(remote.get('port', 22)),
            'REMOTE_USER': remote.get('user', ''), 'REMOTE_KOISHI_DIR': remote.get('koishi_dir', ''),
            'QQ_BOT_APP_ID': str(qq.get('app_id') or ''), 'QQ_BOT_SECRET': qq.get('secret') or '',
            'QQ_ADAPTER_INSTANCE': qq.get('adapter_instance', '')}
-    desired = get_items(config)
-    ident, token, source = access_token(env)
-    print(f'Credential source: {source}; AppID: …{ident[-4:]}')
-    scopes = ['group', 'c2c'] if args.scope == 'both' else [args.scope]
+    _, token, source = access_token(env, args.allow_ssh)
+    print(f'凭证来源：{source}')
+    records, panels = {}, {}
+    # Resolve every requested scope before changing any local snapshot or remote panel.
     for scope in scopes:
-        records = list_panels(token, scope)
-        eligible = [r for r in records if r.get('target_type') == 'all']
-        print(f'{scope}: {len(records)} panel(s), {len(eligible)} global')
+        eligible = [r for r in list_panels(token, scope) if r.get('target_type') == 'all']
         if len(eligible) != 1:
-            print(f'{scope}: skipped; expected exactly one global panel')
-            continue
-        record = eligible[0]
-        panel = record.get('panel') or {}
-        items = panel.get('items') or []
-        changes = []
-        for item in items:
-            name = str(item.get('name', '')).lstrip('/')
-            if item.get('type') == 'command' and name in desired and item.get('desc', '') != desired[name]:
-                changes.append((name, item.get('desc', ''), desired[name]))
-        for name, old, new in changes:
-            print(f'  {name}: {old} → {new}')
-        if not changes:
-            print('  no matching changes')
-            continue
-        if args.apply:
-            backupdir = HERE / 'backups'
-            backupdir.mkdir(mode=0o700, exist_ok=True)
-            stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-            backup = backupdir / f'qq-panel-{scope}-{stamp}.json'
-            backup.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf-8')
-            print(f'  backup: {backup}')
-            for item in items:
-                name = str(item.get('name', '')).lstrip('/')
-                if item.get('type') == 'command' and name in desired:
-                    item['desc'] = desired[name]
-            payload = {'panel': {'items': items, 'remark': panel.get('remark', '')}}
-            panel_id = urllib.parse.quote(str(record['panel_id']), safe='')
-            request('PUT', f'{API}/v2/panels/{panel_id}', payload, token=token)
-            current = request('GET', f'{API}/v2/panels/{panel_id}', token=token)
-            actual = {str(item.get('name', '')).lstrip('/'): item.get('desc', '') for item in (current.get('panel') or {}).get('items', []) if item.get('type') == 'command'}
-            if any(actual.get(name) != new for name, _, new in changes):
-                raise RuntimeError(f'{scope}: readback mismatch')
-            print('  updated and verified')
+            raise ValueError(f'{scope}: 需要唯一全局面板，实际找到 {len(eligible)} 个')
+        records[scope] = eligible[0]
+        panels[scope] = command_items(eligible[0])
+
+    different = False
+    for scope, current in panels.items():
+        changes = compare(desired[scope], current)
+        report(f'{scope} · 本地配置 → 腾讯（{len(current)} 条指令）', changes)
+        different |= bool(changes)
+    if len(panels) == 2:
+        report('腾讯群聊 → 腾讯私聊', compare(panels['group'], panels['c2c']))
+    if args.export:
+        export_panels(panels, HERE.parent / 'menu' / 'command-panel')
+    if args.apply:
+        for scope in scopes:
+            apply_descriptions(scope, token, records[scope], desired[scope], panels[scope])
+    return 1 if args.check and different else 0
 
 
 if __name__ == '__main__':
     try:
-        main()
-    except (ValueError, RuntimeError, ApiError, OSError, subprocess.SubprocessError, urllib.error.URLError) as error:
+        sys.exit(main())
+    except (yaml.YAMLError, subprocess.SubprocessError, OSError) as error:
+        print(f'读取配置、连接或文件操作失败（{type(error).__name__}），请检查本机设置。', file=sys.stderr)
+        sys.exit(2)
+    except (ValueError, RuntimeError, ApiError) as error:
         print(f'Error: {error}', file=sys.stderr)
-        sys.exit(1)
+        sys.exit(2)
